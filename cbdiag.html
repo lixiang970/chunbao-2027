@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>直传诊断</title>
+<style>body{font-family:-apple-system,sans-serif;padding:16px;line-height:1.7;font-size:15px}
+h2{color:#d6001c;font-size:17px}.r{background:#f0f4fa;padding:12px;border-radius:8px;margin:8px 0;white-space:pre-wrap;word-break:break-all;font-size:13px}
+button{width:100%;padding:15px;font-size:17px;font-weight:700;color:#fff;background:#d6001c;border:none;border-radius:10px;margin-top:8px}</style>
+</head><body>
+<h2>🔬 微信直传诊断</h2>
+<div class="r" id="env">检测中…</div>
+<button onclick="run()">▶ 开始诊断</button>
+<div class="r" id="out">点上方按钮</div>
+<script>
+var W="https://oapi.dingtalk.com/robot/send?access_token=d1ec5e9895891044d5dc9ee6a14c0463ed7bbce1e275cfb1e537245adc1f6ec3";
+document.getElementById("env").textContent="协议:"+location.protocol+"
+微信:"+(/MicroMessenger/i.test(navigator.userAgent)?"是":"否")+"
+钉钉:"+(/DingTalk/i.test(navigator.userAgent)?"是":"否")+"
+域名:"+location.host;
+async function run(){
+ var L=[];
+ L.push("时间:"+new Date().toLocaleTimeString());
+ L.push("");
+ L.push("[方式A] 标准fetch(application/json)");
+ try{
+  var r=await fetch(W,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({msgtype:"text",text:{content:"CBHP-诊断A-onlyjson"}})});
+  var t=await r.text();
+  L.push("  HTTP="+r.status+" 响应="+t.slice(0,120));
+ }catch(e){ L.push("  ❌异常: "+e.name+" - "+e.message); }
+ L.push("");
+ L.push("[方式B] no-cors(application/json)");
+ try{
+  await fetch(W,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},body:JSON.stringify({msgtype:"text",text:{content:"CBHP-诊断B-nocors"}})});
+  L.push("  已发出(no-cors不返回响应)");
+ }catch(e){ L.push("  ❌异常: "+e.name+" - "+e.message); }
+ L.push("");
+ L.push("诊断完成,请截图");
+ document.getElementById("out").textContent=L.join("
+");
+}
+</script></body></html>
