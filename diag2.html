@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>诊断v2</title>
+<style>body{font-family:-apple-system,sans-serif;padding:16px;line-height:1.7;font-size:15px;background:#f5f6f7}
+h2{color:#d6001c;font-size:17px;margin-bottom:10px}
+.box{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px}
+.r{background:#0b1020;color:#7CFC00;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:12px;font-family:monospace;min-height:40px}
+button{width:100%;padding:16px;font-size:18px;font-weight:700;color:#fff;background:#d6001c;border:none;border-radius:10px;margin-top:10px}</style>
+</head><body>
+<h2>🔬 直传诊断 v2</h2>
+<div class="box"><div class="r" id="env">页面已加载...</div></div>
+<div class="box">
+<button id="btn">▶ 开始诊断</button>
+<div class="r" id="out" style="margin-top:12px">等待点击</div>
+</div>
+<script>
+function log(s){ document.getElementById("out").textContent += "
+"+s; }
+var W="https://oapi.dingtalk.com/robot/send?access_token=d1ec5e9895891044d5dc9ee6a14c0463ed7bbce1e275cfb1e537245adc1f6ec3";
+document.getElementById("env").textContent =
+  "加载时间: "+new Date().toLocaleTimeString()+
+  "
+协议: "+location.protocol+
+  "
+域名: "+location.host+
+  "
+微信内: "+(/MicroMessenger/i.test(navigator.userAgent)?"是":"否")+
+  "
+钉钉内: "+(/DingTalk/i.test(navigator.userAgent)?"是":"否");
+
+function timeout(promise, ms, tag){
+  return Promise.race([promise, new Promise(function(_,rej){setTimeout(function(){rej(new Error("超时"+ms/1000+"秒["+tag+"]"));},ms);})]);
+}
+document.getElementById("btn").addEventListener("click", async function(){
+  document.getElementById("out").textContent = "开始:"+new Date().toLocaleTimeString();
+  // A: cors + application/json
+  log("
+[A] fetch cors application/json ...");
+  try{
+    var r=await timeout(fetch(W,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({msgtype:"text",text:{content:"CBHP-诊断v2-A"}})}),8000,"A");
+    log("  HTTP="+r.status);
+    var t=await r.text();
+    log("  响应="+t.slice(0,100));
+  }catch(e){ log("  ❌ "+e.name+": "+e.message); }
+  // B: no-cors
+  log("
+[B] fetch no-cors ...");
+  try{
+    await timeout(fetch(W,{method:"POST",mode:"no-cors",
+      body:JSON.stringify({msgtype:"text",text:{content:"CBHP-诊断v2-B-simple"}})}),8000,"B");
+    log("  已发出(no-cors读不到响应)");
+  }catch(e){ log("  ❌ "+e.name+": "+e.message); }
+  log("
+完成:"+new Date().toLocaleTimeString());
+});
+</script></body></html>
