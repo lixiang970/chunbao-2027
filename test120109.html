@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2027 春保 · 驿站打烊情况摸排</title>
+<style>
+  :root{ --red:#d6001c; --red-d:#b00017; --ink:#1f2329; --sub:#646a73; --line:#e5e6eb; --bg:#f5f6f7; --ok:#00874c; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;padding-bottom:96px}
+  .topbar{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;padding:16px 16px 13px}
+  .topbar h1{font-size:18px;font-weight:700}
+  .topbar .sub{font-size:12px;opacity:.85;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:0 12px}
+  .card{background:#fff;border-radius:10px;margin-top:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .card h2::before{content:"";width:4px;height:15px;background:var(--red);border-radius:2px;display:inline-block}
+  .site-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+  .site-grid .k{color:var(--sub)} .site-grid .v{font-weight:600;word-break:break-all}
+  .person-row{display:flex;gap:10px;flex-wrap:wrap}
+  .person-row label{flex:1;min-width:140px;font-size:13px;color:var(--sub)}
+  .person-row input,.person-row select{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:15px;background:#fff;color:var(--ink)}
+  .person-row input.err,.person-row select.err{border-color:var(--red);background:#fff5f5}
+  .notice{font-size:12px;color:var(--sub);background:#fffbe6;border:1px solid #ffe58f;border-radius:8px;padding:8px 10px;margin-top:10px}
+  .progress{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .pbar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+  .filterbar{position:sticky;top:37px;z-index:19;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px}
+  .filterbar .inner{max-width:780px;margin:0 auto}
+  .frow{display:flex;gap:8px;align-items:center}
+  .frow+.frow{margin-top:8px}
+  .fsearch{flex:1;position:relative}
+  .fsearch input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 30px 8px 10px;font-size:14px;background:#fff}
+  .fsearch .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--sub);font-size:15px;cursor:pointer;display:none}
+  .fsite select{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:#fff;max-width:340px}
+  .chips{display:flex;gap:6px;overflow-x:auto;flex:1;-webkit-overflow-scrolling:touch}
+  .chip{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 11px;font-size:12.5px;color:var(--sub);cursor:pointer;white-space:nowrap}
+  .chip.on{border-color:var(--red);background:#ffece8;color:var(--red);font-weight:600}
+  .fcount{font-size:12px;color:var(--sub);flex-shrink:0}
+  .station{background:#fff;border-radius:10px;margin-top:10px;padding:13px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1px solid transparent}
+  .station.err{border-color:var(--red);background:#fffafa}
+  .station.done{border-left:3px solid var(--ok)}
+  .station.flash{animation:flash 1.2s}
+  @keyframes flash{0%,60%{box-shadow:0 0 0 3px rgba(214,0,28,.35)}100%{box-shadow:0 1px 3px rgba(0,0,0,.05)}}
+  .st-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .st-name{font-weight:700;font-size:15px;word-break:break-all}
+  .st-meta{font-size:12px;color:var(--sub);margin-top:2px;word-break:break-all}
+  .st-badge{flex-shrink:0;font-size:11px;padding:2px 8px;border-radius:10px;background:#f2f3f5;color:var(--sub);white-space:nowrap}
+  .st-badge.bad{background:#ffece8;color:var(--red)}
+  .st-badge.good{background:#e8ffea;color:var(--ok)}
+  .q{margin-top:11px}
+  .q-title{font-size:13px;color:var(--sub);margin-bottom:6px}
+  .q-title b{color:var(--red);font-weight:400}
+  .yn{display:flex;gap:10px}
+  .yn button{flex:1;padding:10px 0;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+  .yn button.sel-no{border-color:var(--ok);background:#e8ffea;color:var(--ok)}
+  .yn button.sel-yes{border-color:var(--red);background:#ffece8;color:var(--red)}
+  .sol{display:none;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+  .sol.show{display:block}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opts label{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;font-size:14px}
+  .opts input{margin-top:3px;accent-color:var(--red);flex-shrink:0}
+  .opts label.sel{border-color:var(--red);background:#fff5f5}
+  .remark{display:none;margin-top:10px}
+  .remark.show{display:block}
+  .remark textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;min-height:60px;resize:vertical;font-family:inherit}
+  .remark .hint{font-size:12px;color:var(--red);margin-bottom:4px}
+  .pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 4px;font-size:13px;color:var(--sub)}
+  .pager button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--ink)}
+  .pager button:disabled{opacity:.4;cursor:default}
+  .empty{padding:40px 0;text-align:center;color:var(--sub);font-size:14px}
+  .footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:30}
+  .footer .inner{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .footer .stat{font-size:12px;color:var(--sub);flex-shrink:0}
+  .submit{flex:1;background:var(--red);color:#fff;border:none;border-radius:10px;padding:13px 0;font-size:16px;font-weight:700;cursor:pointer}
+  .submit:active{background:var(--red-d)}
+  .errbox{display:none;background:#ffece8;border:1px solid #ffb4a8;border-radius:10px;margin-top:12px;padding:12px 14px;font-size:13px}
+  .errbox.show{display:block}
+  .errbox h3{font-size:14px;color:var(--red);margin-bottom:6px}
+  .errbox ul{padding-left:18px}
+  .errbox li{margin:3px 0;color:#7a2418;cursor:pointer;text-decoration:underline dotted}
+  .okbox{display:none;background:#e8ffea;border:1px solid #95e6a5;border-radius:10px;margin-top:12px;padding:14px;font-size:14px}
+  .okbox.show{display:block}
+  .okbox h3{color:var(--ok);font-size:15px;margin-bottom:6px}
+  .okbox .steps{margin-top:8px;font-size:13px;color:var(--sub)}
+  .okbox .steps b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap" style="padding:0">
+  <h1>2027 春保 · 驿站打烊情况摸排</h1>
+  <div class="sub">天津南开区老城厢公司 · 请逐站如实填报 · 未填完整无法提交</div>
+</div></div>
+
+<div class="progress"><span id="ptext">已填 0 / 25</span><div class="pbar"><i id="pfill"></i></div><span id="pclosed" style="color:var(--red)"></span></div>
+
+<div class="filterbar"><div class="inner">
+  
+  <div class="frow">
+    <div class="fsearch">
+      <input id="q" type="search" placeholder="搜索驿站名称 / 站柜编码…" oninput="onFilter()">
+      <button class="clr" id="qclr" onclick="document.getElementById('q').value='';onFilter()">✕</button>
+    </div>
+    <span class="fcount" id="fcount"></span>
+  </div>
+  <div class="frow">
+    <div class="chips" id="chips">
+      <span class="chip on" data-f="all" onclick="setChip(this)">全部</span>
+      <span class="chip" data-f="todo" onclick="setChip(this)">未填写</span>
+      <span class="chip" data-f="done" onclick="setChip(this)">已填完</span>
+      <span class="chip" data-f="yes" onclick="setChip(this)">打烊</span>
+      <span class="chip" data-f="no" onclick="setChip(this)">正常营业</span>
+    </div>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>网点信息(已预填,无需修改)</h2>
+    <div class="site-grid">
+      <div><span class="k">一级网点编码:</span><br><span class="v">120109</span></div>
+      <div><span class="k">省区:</span><br><span class="v">天津片区</span></div>
+      <div style="grid-column:1/-1"><span class="k">一级网点名称:</span><br><span class="v">天津南开区老城厢公司</span></div>
+      <div><span class="k">名下驿站数:</span><br><span class="v">25 个</span></div>
+      <div><span class="k">摸排范围:</span><br><span class="v">月入库量≥1000 的站柜</span></div>
+    </div>
+    <div class="person-row" style="margin-top:12px">
+      <label>填表人姓名 <b style="color:var(--red)">*</b><input id="pname" type="text" placeholder="请输入姓名" maxlength="20"></label>
+      <label>联系电话 <b style="color:var(--red)">*</b><input id="pphone" type="tel" placeholder="请输入手机号" maxlength="11"></label>
+    </div>
+    <div class="notice">📌 填报说明:每个驿站「是否打烊」必答;打烊必须选解决方案;选「其他方案」必须填备注;选「否」后解决方案自动禁填。可用顶部搜索框按驿站名称/编码查找,按填写状态筛选。全部填完才能提交。</div>
+  </div>
+  <div class="errbox" id="errbox"><h3>⛔ 无法提交,以下内容未填写(点击条目可定位):</h3><ul id="errlist"></ul></div>
+  <div class="okbox" id="okbox"></div>
+  <div id="stations"></div>
+  <div class="pager" id="pager" style="display:none">
+    <button id="pgPrev" onclick="gotoPage(curPage-1)">‹ 上一页</button>
+    <span id="pgInfo"></span>
+    <button id="pgNext" onclick="gotoPage(curPage+1)">下一页 ›</button>
+  </div>
+</div>
+
+<div class="footer"><div class="inner">
+  <div class="stat" id="fstat"></div>
+  <button class="submit" id="btnSubmit">校验并提交</button>
+</div></div>
+
+<script>
+const CONFIG = {"mode": "site", "siteCode": "120109"};
+const WEBHOOK_URL = 'https://oapi.dingtalk.com/robot/send?access_token=d1ec5e9895891044d5dc9ee6a14c0463ed7bbce1e275cfb1e537245adc1f6ec3';
+const DATA = [{"站柜编码": "C000338470", "站柜名称": "乐美惠超市", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4300", "三方表是否存在": "存在", "三方表名称": "乐美惠超市", "是否自建": ""}, {"站柜编码": "A066462925", "站柜名称": "紫光苑2号楼驿站", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4104", "三方表是否存在": "存在", "三方表名称": "紫光苑2号楼驿站", "是否自建": ""}, {"站柜编码": "A066536712", "站柜名称": "尚佳新苑8号楼地下车库驿站", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "11677", "三方表是否存在": "存在", "三方表名称": "尚佳新苑8号楼地下车库驿站", "是否自建": ""}, {"站柜编码": "1087054", "站柜名称": "天津南开平祥大厦2号楼105店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "8424", "三方表是否存在": "存在", "三方表名称": "天津南开平祥大厦2号楼105店", "是否自建": "自建"}, {"站柜编码": "1194237", "站柜名称": "天津市南开晋丰大厦5号楼店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4493", "三方表是否存在": "存在", "三方表名称": "天津市南开晋丰大厦5号楼店", "是否自建": "自建"}, {"站柜编码": "A087591264", "站柜名称": "城南2号楼", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "3849", "三方表是否存在": "存在", "三方表名称": "城南2号楼", "是否自建": ""}, {"站柜编码": "1210375", "站柜名称": "天津南开龙庭家园地下出口南侧店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "8253", "三方表是否存在": "存在", "三方表名称": "天津南开龙庭家园地下出口南侧店", "是否自建": ""}, {"站柜编码": "1099925", "站柜名称": "天津南开静德花园8号楼店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "7283", "三方表是否存在": "存在", "三方表名称": "天津南开静德花园8号楼店", "是否自建": "自建"}, {"站柜编码": "1105475", "站柜名称": "天津南开艺术公寓A座113店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "8448", "三方表是否存在": "存在", "三方表名称": "天津南开艺术公寓A座113店", "是否自建": "自建"}, {"站柜编码": "1186229", "站柜名称": "天津长荣大厦负三停车场店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "3973", "三方表是否存在": "存在", "三方表名称": "天津长荣大厦负三停车场店", "是否自建": "自建"}, {"站柜编码": "1121458", "站柜名称": "天津南开德邻里店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "2944", "三方表是否存在": "存在", "三方表名称": "天津南开德邻里店", "是否自建": ""}, {"站柜编码": "A080069080", "站柜名称": "天津南开天越园阳光会游泳馆店", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "6617", "三方表是否存在": "存在", "三方表名称": "天津南开天越园阳光会游泳馆店", "是否自建": ""}, {"站柜编码": "A076525821", "站柜名称": "怀庆里驿站", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "5347", "三方表是否存在": "存在", "三方表名称": "怀庆里驿站", "是否自建": ""}, {"站柜编码": "467890", "站柜名称": "天津南开区煦园新居1号楼店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4456", "三方表是否存在": "存在", "三方表名称": "天津南开区煦园新居1号楼店", "是否自建": ""}, {"站柜编码": "543322", "站柜名称": "铜锣湾安鑫居超市店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4117", "三方表是否存在": "存在", "三方表名称": "铜锣湾安鑫居超市店", "是否自建": ""}, {"站柜编码": "750894", "站柜名称": "天津市南开区昆裕里5号楼7门店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "5589", "三方表是否存在": "存在", "三方表名称": "天津市南开区昆裕里5号楼7门店", "是否自建": ""}, {"站柜编码": "A059404690", "站柜名称": "仁恒置地写字楼b4", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "1224", "三方表是否存在": "存在", "三方表名称": "仁恒置地写字楼b4", "是否自建": ""}, {"站柜编码": "508626", "站柜名称": "天津悦府家园1号楼楼店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "3201", "三方表是否存在": "存在", "三方表名称": "天津悦府家园1号楼楼店", "是否自建": ""}, {"站柜编码": "608460", "站柜名称": "天津南开区阳光经典店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "6262", "三方表是否存在": "存在", "三方表名称": "天津南开区阳光经典店", "是否自建": ""}, {"站柜编码": "0000178404", "站柜名称": "延生里2号楼车棚妈妈驿站", "品牌编码": "YTMMSTATION", "品牌名称": "妈妈驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "2520", "三方表是否存在": "存在", "三方表名称": "延生里2号楼车棚妈妈驿站", "是否自建": ""}, {"站柜编码": "0000209895", "站柜名称": "世纪花园妈妈驿站", "品牌编码": "YTMMSTATION", "品牌名称": "妈妈驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "2156", "三方表是否存在": "存在", "三方表名称": "世纪花园妈妈驿站", "是否自建": ""}, {"站柜编码": "A010169832", "站柜名称": "一号楼小卖铺", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "6960", "三方表是否存在": "存在", "三方表名称": "一号楼小卖铺", "是否自建": ""}, {"站柜编码": "A010166386", "站柜名称": "福乐多超市", "品牌编码": "DSD", "品牌名称": "代收点", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "8000", "三方表是否存在": "存在", "三方表名称": "福乐多超市", "是否自建": ""}, {"站柜编码": "1121480", "站柜名称": "天津南开天康园店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "4977", "三方表是否存在": "存在", "三方表名称": "天津南开天康园店", "是否自建": ""}, {"站柜编码": "293208", "站柜名称": "天津天霖园10号楼店", "品牌编码": "CAINIAOSTATION", "品牌名称": "菜鸟驿站", "品牌类型": "驿站", "一级网点编码": "120109", "一级网点名称": "天津南开区老城厢公司", "省区": "天津片区", "站柜月入库量": "8648", "三方表是否存在": "存在", "三方表名称": "天津天霖园10号楼店", "是否自建": ""}];
+const BASE_COLS = ["站柜编码", "站柜名称", "品牌编码", "品牌名称", "品牌类型", "一级网点编码", "一级网点名称", "省区", "站柜月入库量", "三方表是否存在", "三方表名称", "是否自建"];
+const CONTACTS = [];
+const SOLUTIONS = ["驿站留钥匙,网点可以自行入库","临时开放客户取件/留守人员派件","其他方案"];
+const PAGE_SIZE = 50;
+const state = {};
+DATA.forEach((_,i)=>state[i]={closed:null,sol:null,remark:''});
+let curFilter='all', curSite=CONFIG.mode==='prov'?'__ALL__':'', curPage=0, curView=[];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function isComplete(i){const s=state[i];if(!s.closed)return false;if(s.closed==='no')return true;if(s.sol===null)return false;if(SOLUTIONS[s.sol]==='其他方案'&&!s.remark.trim())return false;return true}
+function badgeOf(i){const s=state[i];
+  if(!s.closed)return['待填',''];
+  if(s.closed==='no')return['正常营业','good'];
+  if(s.sol===null)return['打烊·待选方案','bad'];
+  if(SOLUTIONS[s.sol]==='其他方案'&&!s.remark.trim())return['打烊·待填备注','bad'];
+  return['打烊·已填完','good'];}
+
+function matchFilter(i){
+  const s=state[i], row=DATA[i];
+  if(curSite&&row['一级网点编码']!==curSite)return false;
+  if(curFilter==='todo'&&isComplete(i))return false;
+  if(curFilter==='done'&&!isComplete(i))return false;
+  if(curFilter==='yes'&&s.closed!=='yes')return false;
+  if(curFilter==='no'&&s.closed!=='no')return false;
+  const kw=(document.getElementById('q').value||'').trim().toLowerCase();
+  if(kw){const t=((row['站柜名称']||'')+' '+(row['站柜编码']||'')).toLowerCase();if(t.indexOf(kw)<0)return false;}
+  return true;}
+
+function computeView(){curView=[];for(let i=0;i<DATA.length;i++)if(matchFilter(i))curView.push(i);}
+function gotoPage(p){const max=Math.max(0,Math.ceil(curView.length/PAGE_SIZE)-1);curPage=Math.min(Math.max(0,p),max);renderList();window.scrollTo({top:0,behavior:'smooth'})}
+function onFilter(){computeView();curPage=0;renderList();document.getElementById('qclr').style.display=document.getElementById('q').value?'block':'none'}
+function setChip(el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');curFilter=el.dataset.f;onFilter()}
+function onSiteChange(){curSite=document.getElementById('siteSel').value;onFilter()}
+
+function cardHtml(i){const row=DATA[i],s=state[i],b=badgeOf(i);
+  return `<div class="station ${isComplete(i)?'done':''}" id="st-${i}">
+    <div class="st-head"><div>
+      <div class="st-name">${esc(row['站柜名称'])||'(无名称)'}</div>
+      <div class="st-meta">${CONFIG.mode==='prov'?esc(row['一级网点名称'])+' · ':''}编码 ${esc(row['站柜编码'])} · 月入库量 ${esc(row['站柜月入库量'])}${row['三方表是否存在']==='是'?' · 三方表:'+esc(row['三方表名称']):''}${row['是否自建']==='是'?' · 自建':''}</div>
+    </div><span class="st-badge ${b[1]}" id="badge-${i}">${b[0]}</span></div>
+    <div class="q"><div class="q-title"><b>*</b> 春保期间该驿站是否打烊?</div>
+      <div class="yn">
+        <button type="button" id="yes-${i}" class="${s.closed==='yes'?'sel-yes':''}" onclick="setClosed(${i},'yes')">是,打烊</button>
+        <button type="button" id="no-${i}" class="${s.closed==='no'?'sel-no':''}" onclick="setClosed(${i},'no')">否,正常营业</button>
+      </div></div>
+    <div class="sol ${s.closed==='yes'?'show':''}" id="sol-${i}">
+      <div class="q-title"><b>*</b> 打烊期间的解决方案(单选)</div>
+      <div class="opts">${SOLUTIONS.map((sol,j)=>`<label id="opt-${i}-${j}" class="${s.sol===j?'sel':''}"><input type="radio" name="sol-${i}" ${s.sol===j?'checked':''} onchange="setSol(${i},${j})"><span>${sol}</span></label>`).join('')}</div>
+      <div class="remark ${s.sol!==null&&SOLUTIONS[s.sol]==='其他方案'?'show':''}" id="rmk-${i}">
+        <div class="hint"><b>*</b> 选择了「其他方案」,请填写具体方案说明:</div>
+        <textarea id="rmkin-${i}" placeholder="请描述具体解决方案…" oninput="setRemark(${i},this.value)">${esc(s.remark)}</textarea>
+      </div></div></div>`}
+
+function renderList(){
+  const box=document.getElementById('stations');
+  if(!curView.length){box.innerHTML='<div class="empty">没有符合筛选条件的驿站</div>';}
+  else{
+    const st=curPage*PAGE_SIZE, part=curView.slice(st,st+PAGE_SIZE);
+    box.innerHTML=part.map(cardHtml).join('');
+  }
+  const pages=Math.max(1,Math.ceil(curView.length/PAGE_SIZE));
+  const pg=document.getElementById('pager');
+  pg.style.display=curView.length>PAGE_SIZE?'flex':'none';
+  document.getElementById('pgInfo').textContent=`第 ${curPage+1} / ${pages} 页`;
+  document.getElementById('pgPrev').disabled=curPage<=0;
+  document.getElementById('pgNext').disabled=curPage>=pages-1;
+  document.getElementById('fcount').textContent=`筛出 ${curView.length} 站`;
+}
+
+function updateCard(i){const el=document.getElementById('st-'+i);if(!el)return;
+  const b=badgeOf(i),badge=document.getElementById('badge-'+i);
+  badge.textContent=b[0];badge.className='st-badge '+b[1];
+  el.classList.toggle('done',isComplete(i));el.classList.remove('err');}
+
+function setClosed(i,v){
+  state[i].closed=v;
+  document.getElementById('yes-'+i).className=v==='yes'?'sel-yes':'';
+  document.getElementById('no-'+i).className=v==='no'?'sel-no':'';
+  const sol=document.getElementById('sol-'+i);
+  if(v==='yes'){sol.classList.add('show');}
+  else{sol.classList.remove('show');
+    state[i].sol=null;state[i].remark='';
+    sol.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+    sol.querySelectorAll('.opts label').forEach(l=>l.classList.remove('sel'));
+    document.getElementById('rmk-'+i).classList.remove('show');
+    document.getElementById('rmkin-'+i).value='';}
+  updateCard(i);refresh();}
+function setSol(i,j){state[i].sol=j;
+  SOLUTIONS.forEach((_,k)=>document.getElementById(`opt-${i}-${k}`).classList.toggle('sel',k===j));
+  const isOther=SOLUTIONS[j]==='其他方案';
+  document.getElementById('rmk-'+i).classList.toggle('show',isOther);
+  if(!isOther){state[i].remark='';document.getElementById('rmkin-'+i).value='';}
+  updateCard(i);refresh();}
+function setRemark(i,v){state[i].remark=v;updateCard(i);refresh();}
+
+function refresh(){
+  let done=0,closed=0;
+  for(let i=0;i<DATA.length;i++){if(isComplete(i))done++;if(state[i].closed==='yes')closed++;}
+  document.getElementById('ptext').textContent=`已填 ${done} / ${DATA.length}`;
+  document.getElementById('pfill').style.width=(done/DATA.length*100)+'%';
+  document.getElementById('pclosed').textContent=`打烊 ${closed}`;
+  document.getElementById('fstat').textContent=`已填完 ${done} 站 · 打烊 ${closed} 站`;
+}
+
+function jumpTo(i){
+  document.getElementById('q').value='';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.f==='all'));curFilter='all';
+  if(CONFIG.mode==='prov'){curSite=DATA[i]['一级网点编码'];document.getElementById('siteSel').value=curSite;}
+  computeView();
+  const pos=curView.indexOf(i);curPage=pos<0?0:Math.floor(pos/PAGE_SIZE);
+  renderList();
+  const el=document.getElementById('st-'+i);
+  if(el){el.classList.add('flash');el.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+
+function getPerson(){
+  if(CONFIG.mode==='prov'){
+    const sel=document.getElementById('csel');
+    const name=document.getElementById('pname'),phone=document.getElementById('pphone');
+    return{name:name.value.trim(),phone:phone.value.trim(),nameEl:sel,phoneEl:phone};}
+  const name=document.getElementById('pname'),phone=document.getElementById('pphone');
+  return{name:name.value.trim(),phone:phone.value.trim(),nameEl:name,phoneEl:phone};}
+
+function onContact(){
+  const sel=document.getElementById('csel');
+  const c=CONTACTS.find(x=>x.name===sel.value);
+  if(c){document.getElementById('pname').value=c.name;document.getElementById('pphone').value=c.tel;}
+  sel.classList.remove('err');}
+
+function dlCSV(){
+  const per=getPerson();
+  const today=new Date();
+  const p2=n=>String(n).padStart(2,'0');
+  const dstr=`${today.getFullYear()}${p2(today.getMonth()+1)}${p2(today.getDate())}`;
+  const dnorm=`${today.getFullYear()}-${p2(today.getMonth()+1)}-${p2(today.getDate())}`;
+  const head=BASE_COLS.concat(['春保是否打烊','解决方案','备注','填表日期','填表人姓名','联系电话','填报来源']);
+  const qq=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const lines=[head.join(',')];
+  for(let i=0;i<DATA.length;i++){const row=DATA[i],s=state[i];
+    const rec=BASE_COLS.map(c=>row[c]||'');
+    rec.push(s.closed==='yes'?'是':'否');
+    rec.push(s.closed==='yes'?SOLUTIONS[s.sol]:'');
+    rec.push(s.closed==='yes'&&SOLUTIONS[s.sol]==='其他方案'?s.remark.trim():'');
+    rec.push(dnorm);rec.push(per.name);rec.push(per.phone);
+    rec.push(CONFIG.mode==='prov'?'省区代填':'网点自填');
+    lines.push(rec.map(qq).join(','));}
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`春保摸排_120109_${dstr}.csv`;
+  document.body.appendChild(a);a.click();a.remove();
+  return dstr;
+}
+function rowLine(i){const row=DATA[i],s=state[i];
+  const rk=(s.closed==='yes'&&s.sol!==null&&SOLUTIONS[s.sol]==='其他方案')?s.remark.trim().replace(/[,，\n\r|]/g,' '):'';
+  return 'R'+row['站柜编码']+','+(s.closed==='yes'?'是':'否')+','+(s.closed==='yes'?String(s.sol+1):'')+','+rk;}
+async function sendOnline(per,dnorm){
+  const rows=DATA.map((_,i)=>rowLine(i));
+  const CH=200,batches=[];
+  for(let i=0;i<rows.length;i+=CH)batches.push(rows.slice(i,i+CH));
+  const T=Date.now(),n=batches.length;
+  for(let b=0;b<n;b++){
+    const content='CBHP-SITE'+CONFIG.siteCode+'-T'+T+'-B'+(b+1)+'/'+n+'-C'+rows.length+'\n'
+      +'F'+per.name.replace(/[,，\n\r|]/g,' ')+'|P'+per.phone+'|SRC'+(CONFIG.mode==='prov'?'省区代填':'网点自填')+'|D'+dnorm+'\n'
+      +batches[b].join('\n');
+    const body=JSON.stringify({msgtype:'text',text:{content}});
+    let ok1=false;
+    // 首选 application/json(钉钉唯一接受),微信WebView可跨域直传
+    try{
+      const r=await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body});
+      if(r.ok){const j=await r.json().catch(()=>null);ok1=!j||j.errcode===0;}
+    }catch(e){ok1=false;}
+    // 备选 no-cors 兜底(无法读响应,视为已发出)
+    if(!ok1){
+      try{await fetch(WEBHOOK_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body});ok1=true;}
+      catch(e){return false;}
+    }
+  }
+  return true;
+}
+document.getElementById('btnSubmit').onclick=async function(){
+  const errs=[];
+  const per=getPerson();
+  per.nameEl.classList.remove('err');per.phoneEl.classList.remove('err');
+  if(!per.name){errs.push({i:-1,t:(CONFIG.mode==='prov'?'对接人姓名':'填表人姓名')+' 未填写'});per.nameEl.classList.add('err');}
+  if(!/^1\d{10}$/.test(per.phone)){errs.push({i:-1,t:'联系电话 未填写或不是11位手机号'});per.phoneEl.classList.add('err');}
+  for(let i=0;i<DATA.length;i++){
+    const s=state[i],row=DATA[i];
+    const nm=(CONFIG.mode==='prov'?`「${row['一级网点名称']}」`:'')+`驿站「${row['站柜名称']||row['站柜编码']}」`;
+    if(!s.closed){errs.push({i,t:nm+':春保是否打烊 未选择'});continue;}
+    if(s.closed==='yes'){
+      if(s.sol===null){errs.push({i,t:nm+':解决方案 未选择'});continue;}
+      if(SOLUTIONS[s.sol]==='其他方案'&&!s.remark.trim())errs.push({i,t:nm+':备注 未填写(解决方案为其他方案时必填)'});}}
+  const eb=document.getElementById('errbox'),ok=document.getElementById('okbox');
+  ok.classList.remove('show');
+  if(errs.length){
+    document.getElementById('errlist').innerHTML=errs.slice(0,40).map(e=>`<li onclick="${e.i>=0?`jumpTo(${e.i})`:`document.getElementById('pname').focus()`}">${esc(e.t)}</li>`).join('')+(errs.length>40?`<li>…等共 ${errs.length} 项</li>`:'');
+    eb.classList.add('show');eb.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  eb.classList.remove('show');
+  const today=new Date();
+  const p2=n=>String(n).padStart(2,'0');
+  const dnorm=`${today.getFullYear()}-${p2(today.getMonth()+1)}${p2(today.getDate())}`;
+  let closed=0;for(let i=0;i<DATA.length;i++)if(state[i].closed==='yes')closed++;
+  let sent=false;
+  if(WEBHOOK_URL&&CONFIG.mode==='site'){
+    const btn=document.getElementById('btnSubmit');
+    btn.disabled=true;btn.textContent='正在直传总部…';
+    sent=await sendOnline(per,dnorm);
+    btn.disabled=false;btn.textContent='校验并提交';
+  }
+  if(sent){
+    ok.innerHTML=`<h3>✅ 提交成功,总部已在线接收</h3>
+      本网点 <b>${DATA.length}</b> 个驿站,打烊 <b>${closed}</b> 个、正常营业 <b>${DATA.length-closed}</b> 个。<br>数据已实时到达总部,<b>无需再做任何操作</b>,直接退出即可。<br>如需修改:重新打开本页填写后提交即可,以最后一次为准。`;
+  }else{
+    ok.innerHTML=`<h3>❌ 提交失败</h3>
+      网络异常导致数据未能送达。请先确认网络正常,然后<b>重新打开本页再提交一次</b>。<br>连续多次失败请截图联系省区对接人。`;
+  }
+  ok.classList.add('show');ok.scrollIntoView({behavior:'smooth',block:'center'});
+};
+
+function initPersonCard(){
+  if(CONFIG.mode!=='prov')return;
+  const sel=document.getElementById('csel');
+  sel.innerHTML='<option value="">请选择对接人…</option>'+CONTACTS.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}(${esc(c.emp)})</option>`).join('');
+}
+initPersonCard();computeView();renderList();refresh();
+</script>
+</body>
+</html>
